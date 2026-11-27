@@ -34,6 +34,25 @@ ApplicationWindow {
     property bool helpVisible: false
     property bool showHistory: true
 
+    // A rotating bit of flavour text in the header, the way Omarchy's shell
+    // panels idle on theirs ("Wiring bits"). Pure dressing, no function.
+    property int phraseIndex: 0
+    readonly property var phrases: [
+        qsTr("Sniffing beacons"),
+        qsTr("Charting channels"),
+        qsTr("Sweeping 2.4 GHz"),
+        qsTr("Counting probes"),
+        qsTr("Reading RSSI"),
+        qsTr("Measuring noise"),
+        qsTr("Plotting the air"),
+        qsTr("Watching handshakes"),
+        qsTr("Trilaterating"),
+        qsTr("Herding frames"),
+        qsTr("Listening in"),
+        qsTr("Tallying APs")
+    ]
+    readonly property string phraseText: win.phrases[win.phraseIndex % win.phrases.length]
+
     // One band at a time, the way a Wi-Fi analyzer works: the graph, the
     // congestion strip and the table all show the same one.
     readonly property string bandLabel: backend.gigahertz === 2 ? qsTr("2.4 GHz")
@@ -52,6 +71,36 @@ ApplicationWindow {
     Shortcut { sequence: "3"; context: Qt.ApplicationShortcut; onActivated: backend.gigahertz = 6 }
     Shortcut { sequence: "Down"; context: Qt.ApplicationShortcut; onActivated: list.incrementCurrentIndex() }
     Shortcut { sequence: "Up"; context: Qt.ApplicationShortcut; onActivated: list.decrementCurrentIndex() }
+
+    // The flavour line crossfades on Omarchy's own pattern: fade out, swap the
+    // string, fade back in.
+    Timer {
+        interval: 4200
+        repeat: true
+        running: win.visible
+        onTriggered: phraseSwap.restart()
+    }
+
+    SequentialAnimation {
+        id: phraseSwap
+        PropertyAnimation {
+            target: phraseLabel
+            property: "opacity"
+            to: 0.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        ScriptAction {
+            script: win.phraseIndex = (win.phraseIndex + 1) % win.phrases.length
+        }
+        PropertyAnimation {
+            target: phraseLabel
+            property: "opacity"
+            to: 1.0
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
+    }
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
@@ -77,6 +126,13 @@ ApplicationWindow {
                 }
                 Text {
                     text: backend.device.length > 0 ? backend.device : qsTr("no device")
+                    color: win.dimColor
+                    font.pixelSize: 13
+                }
+                // Idle flavour, dimmed so it reads as dressing rather than status.
+                Text {
+                    id: phraseLabel
+                    text: win.phraseText
                     color: win.dimColor
                     font.pixelSize: 13
                 }
